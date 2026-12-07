@@ -1,11 +1,12 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
+// Gol Kilat — a 5v5 arcade soccer entry for make.fun (Node 22, standard library only).
+// Blue team, driven by the player, takes on a red AI side on a 2D canvas pitch: steer your
+// striker, pass and shoot, and outscore the computer before the two-minute clock runs out.
+// A goal flashes the score and a short WebAudio whistle-and-cheer burst; when time expires an
+// end screen shows the final tally and offers a rematch. The game itself is this directory's
+// game/ folder — plain static files (game/index.html plus its ES modules) that a desktop browser
+// loads with no library and no network request — and this program hands it in: it copies game/
+// and screenshots/ from beside this file to /output and writes /output/dossier.json, the summary
+// the judge reads, with the vendored make.fun library. Put your 3 or 4 PNG or JPEG screenshots
 // in screenshots/ (the first by name is the cover) and run it.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
@@ -21,6 +22,26 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Fail fast when the entry is incomplete, before anything is copied: the game page must be
+// present and screenshots/ must hold 3 or 4 image files, so a half-finished checkout can never
+// be handed in as a finished entry.
+function checkEntryReady(base: string): void {
+  const page = join(base, 'game', 'index.html');
+  if (!existsSync(page)) throw new Error(`Gol Kilat entry is not ready: ${page} is missing`);
+  const shotsDir = join(base, 'screenshots');
+  let shots: string[] = [];
+  try {
+    shots = readdirSync(shotsDir).filter((name) => /\.(png|jpe?g)$/i.test(name));
+  } catch {
+    throw new Error(`Gol Kilat entry is not ready: ${shotsDir} cannot be read`);
+  }
+  if (shots.length < 3 || shots.length > 4) {
+    throw new Error(`Gol Kilat entry is not ready: screenshots/ holds ${shots.length} image(s), expected 3 or 4`);
+  }
+}
+
+checkEntryReady(here);
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
